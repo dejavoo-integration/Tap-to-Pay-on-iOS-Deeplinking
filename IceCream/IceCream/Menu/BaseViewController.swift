@@ -1,0 +1,150 @@
+//
+//  BaseViewController.swift
+//  IceCream
+//
+//  Created by Giri on 2/5/25.
+//
+
+import UIKit
+import DeepLinking
+
+
+
+class BaseViewController: UIViewController, isClickMenuPassData {
+    
+    var topView: UIView?
+    var menuViewController: MenuViewController!
+    var menuView: UIView!
+    var passdata1:isClickMenuPassData?
+    @IBOutlet var shadowView: UIView!
+    let readerInstance = Wrapper()
+//    Sdfsfdsd
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        
+    }
+    
+    func passData(data: MenuItem) {
+        if  data.title == "Ticket" || data.title == "Void" {
+            routeToTicketandVoid(title: data.title)
+        }else if data.title == "Registration"{
+            routeToRegistration(title: data.title)
+        }else if data.title == "Logout"{
+            routeToSale_Refund(title: "Sale")
+        }else if data.title == "Batch Settlement" {
+            readerInstance.startBatchSettlement(delegate: self)
+        }else{
+            routeToSale_Refund(title: data.title)
+        }
+    }
+    
+    @IBAction func menuAction(_ sender: UIButton)  {
+        self.initmenuView()
+        self.menuView.frame = CGRect(x: -screenWidth, y: 0, width: screenWidth, height: screenHeight)
+        self.addChild(self.menuViewController)
+        self.view.addSubview(self.menuView)
+        
+        UIView.animate(withDuration: 0.3) {
+            self.menuView.frame = CGRect(x: 0, y: 0, width: screenWidth, height: screenHeight)
+        }
+        self.view.endEditing(true)
+    }
+    
+    @objc func close_menu()
+    {
+        UIView.animate(withDuration: 0.3, animations: { ()->Void in
+            self.menuView.frame = CGRect(x: -screenWidth, y: 0, width: screenWidth, height: screenHeight)
+        })  {(finisheh) in
+            self.menuView.removeFromSuperview()
+            self.menuViewController.removeFromParent()
+        }
+    }
+}
+
+
+extension BaseViewController{
+    func initmenuView(){
+        
+        let storyBoard = UIStoryboard(name: "Main", bundle: nil)
+        menuViewController = (storyBoard.instantiateViewController(withIdentifier: "MenuViewController") as! MenuViewController)
+        menuView = menuViewController.view
+        menuViewController.menuDelegate = self
+        let tapGesture = UITapGestureRecognizer(target: self, action: #selector(self.close_menu))
+        menuViewController.shadowView.addGestureRecognizer(tapGesture)
+    }
+    
+    func routeToTicketandVoid(title: String) {
+        titlename = title
+        if title == "Ticket" {
+            txnType = .TICKET
+        }else{
+            txnType = .VOID
+        }
+        if let targetVC = navigationController?.viewControllers.first(where: { $0 is TicketViewController }) {
+            navigationController?.popToViewController(targetVC, animated: true)
+            targetVC.viewWillAppear(true)
+        }else{
+            let VC = storyboard?.instantiateViewController(identifier: "TicketViewController") as! TicketViewController
+            VC.tranType = txnType
+            navigationController?.pushViewController(VC, animated: true)
+        }
+    }
+    
+    func routeToSale_Refund(title: String) {
+        titlename = title
+        if title == "Sale" {
+            txnType = .SALE
+        }else if title == "Refund" {
+            txnType = .REFUND
+        }else if title == "PreAuth" {
+            txnType = .PREAUTH
+        }else{
+            txnType = .SALE
+        }
+        if let targetVC = navigationController?.viewControllers.first(where: { $0 is CollectionListVC }) {
+            navigationController?.popToViewController(targetVC, animated: true)
+            titlename = title
+            targetVC.viewWillAppear(true)
+        }else{
+            let VC = storyboard?.instantiateViewController(identifier: "CollectionListVC") as! CollectionListVC
+            navigationController?.pushViewController(VC, animated: true)
+        }
+    }
+    
+    func routeToRegistration(title: String) {
+        titlename = title
+        if let targetVC = navigationController?.viewControllers.first(where: { $0 is RegistrationViewController }) {
+            navigationController?.popToViewController(targetVC, animated: true)
+            titlename = title
+            targetVC.viewWillAppear(true)
+        }else{
+            let VC = storyboard?.instantiateViewController(identifier: "RegistrationViewController") as! RegistrationViewController
+            navigationController?.pushViewController(VC, animated: true)
+        }
+    }
+    
+}
+
+extension BaseViewController: DLProtocolV2 {
+    func didReceive_TransactionResponse(res: String?) {
+        print("didReceive_TransactionResponse", res ?? "")
+    }
+    
+    func didReceiveV2Response(success: URL?) {
+        if UIApplication.shared.canOpenURL(success!) {
+            UIApplication.shared.open(success!, options: [:]) { result in
+                print(">>>Bool",result)
+            }
+        } else {
+            showAlert(title: "IceCream - App", msg: "App Not Installed in the Device!")
+        }
+    }
+    
+    func didReceiveRespV2Error(err: String?) {
+        print("didReceiveRespV2Error")
+    }
+    
+    
+}
+
